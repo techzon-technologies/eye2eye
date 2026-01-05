@@ -68,3 +68,13 @@ export interface Product {
   taxPercent: number;
   stock: number;
 }
+
+export interface ShopSettings {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  gstNo: string;
+  taxRate: number;
+  currency: string;
+}

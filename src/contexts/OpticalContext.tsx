@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { Customer, Prescription, Invoice } from '@/types/optical';
+import { Customer, Prescription, Invoice, ShopSettings } from '@/types/optical';
 import { mockCustomers, mockPrescriptions, mockInvoices } from '@/lib/mock-data';
 
 interface OpticalContextType {
   customers: Customer[];
   prescriptions: Prescription[];
   invoices: Invoice[];
+  settings: ShopSettings;
   selectedCustomer: Customer | null;
   selectedPrescription: Prescription | null;
   setSelectedCustomer: (customer: Customer | null) => void;
@@ -13,16 +14,28 @@ interface OpticalContextType {
   addCustomer: (customer: Customer) => void;
   addPrescription: (prescription: Prescription) => void;
   addInvoice: (invoice: Invoice) => void;
+  updateSettings: (settings: ShopSettings) => void;
   getCustomerPrescriptions: (customerId: string) => Prescription[];
   getCustomerInvoices: (customerId: string) => Invoice[];
 }
 
 const OpticalContext = createContext<OpticalContextType | undefined>(undefined);
 
+const defaultSettings: ShopSettings = {
+  name: 'OptiVision Optical Store',
+  address: '123 Main Street, City Center',
+  phone: '+91 98765 43210',
+  email: 'contact@optivision.com',
+  gstNo: 'GSTIN123456789',
+  taxRate: 18,
+  currency: 'INR',
+};
+
 export function OpticalProvider({ children }: { children: ReactNode }) {
   const [customers, setCustomers] = useState<Customer[]>(mockCustomers);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>(mockPrescriptions);
   const [invoices, setInvoices] = useState<Invoice[]>(mockInvoices);
+  const [settings, setSettings] = useState<ShopSettings>(defaultSettings);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
 
@@ -36,6 +49,10 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
 
   const addInvoice = (invoice: Invoice) => {
     setInvoices((prev) => [...prev, invoice]);
+  };
+
+  const updateSettings = (newSettings: ShopSettings) => {
+    setSettings(newSettings);
   };
 
   const getCustomerPrescriptions = (customerId: string) => {
@@ -52,6 +69,7 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
         customers,
         prescriptions,
         invoices,
+        settings,
         selectedCustomer,
         selectedPrescription,
         setSelectedCustomer,
@@ -59,6 +77,7 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
         addCustomer,
         addPrescription,
         addInvoice,
+        updateSettings,
         getCustomerPrescriptions,
         getCustomerInvoices,
       }}

@@ -107,8 +107,8 @@ export default function Sales() {
             <p className="text-muted-foreground mt-1">Create invoices and process payments</p>
           </div>
           <div className="flex gap-2 animate-fade-in">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="gap-2"
               onClick={() => window.print()}
             >
