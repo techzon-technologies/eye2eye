@@ -15,9 +15,7 @@ export function AppNavbar() {
             <div className="flex h-16 items-center px-4 container mx-auto gap-4">
                 {/* Logo Section */}
                 <div className="flex items-center gap-2 mr-4">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg gradient-primary shadow-sm text-primary-foreground">
-                        <Eye className="h-4 w-4" />
-                    </div>
+                    <img src="/favicon.png" alt="Logo" className="h-8 w-8 shrink-0 object-contain" />
                     <div className="flex flex-col overflow-hidden transition-all duration-300">
                         <span className="truncate text-sm font-bold text-foreground leading-none">OptiVision</span>
                         <span className="truncate text-[10px] font-medium text-foreground/60 leading-none mt-1">Optical Manager</span>
