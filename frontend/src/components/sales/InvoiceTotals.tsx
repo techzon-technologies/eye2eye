@@ -26,31 +26,31 @@ export function InvoiceTotals({ subtotal, totalDiscount, totalTax, netAmount }: 
       </div>
       <div className="space-y-4 pt-2">
         <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-white/90">
+          <span className="flex items-center gap-2 text-muted-foreground">
             <Coins className="h-4 w-4" />
             Subtotal
           </span>
-          <span className="font-mono font-medium text-white">{formatCurrency(subtotal)}</span>
+          <span className="font-mono font-medium text-foreground">{formatCurrency(subtotal)}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-white/90">
+          <span className="flex items-center gap-2 text-muted-foreground">
             <TrendingDown className="h-4 w-4 text-purple-400" />
             Discount
           </span>
-          <span className="font-mono font-medium text-white">-{formatCurrency(totalDiscount)}</span>
+          <span className="font-mono font-medium text-foreground">-{formatCurrency(totalDiscount)}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-white/90">
+          <span className="flex items-center gap-2 text-muted-foreground">
             <TrendingUp className="h-4 w-4 text-primary" />
             GST/Tax
           </span>
-          <span className="font-mono font-medium text-white">+{formatCurrency(totalTax)}</span>
+          <span className="font-mono font-medium text-foreground">+{formatCurrency(totalTax)}</span>
         </div>
         <Separator className="bg-border" />
         <div className="flex items-center justify-between pt-2">
-          <span className="text-lg font-semibold text-white">Net Amount</span>
+          <span className="text-lg font-semibold text-foreground">Net Amount</span>
           <div className="text-right">
-            <span className="font-mono text-2xl font-bold text-white">
+            <span className="font-mono text-2xl font-bold text-foreground">
               {formatCurrency(netAmount)}
             </span>
           </div>

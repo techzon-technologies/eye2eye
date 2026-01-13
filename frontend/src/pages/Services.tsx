@@ -136,7 +136,7 @@ export default function Services() {
                         <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">Service & Repair</h1>
                         <p className="text-muted-foreground mt-1">Manage repairs, job cards, and service status.</p>
                     </div>
-                    <Button onClick={() => setIsAddDialogOpen(true)} className="shadow-lg shadow-primary/20 transition-all hover:scale-105">
+                    <Button onClick={() => setIsAddDialogOpen(true)} className="shadow-lg shadow-primary/20 transition-all hover:scale-105 text-primary-foreground">
                         <Plus className="h-4 w-4 mr-2" />
                         New Job
                     </Button>
