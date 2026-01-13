@@ -5,16 +5,19 @@ const { authenticateToken, adminOnly } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Apply authentication to all settings routes
+router.use(authenticateToken);
+
 // GET /api/settings - Get shop settings
 router.get('/', async (req, res, next) => {
   try {
     const settings = await ShopSettings.get();
-    
+
     if (!settings) {
       // Initialize default settings if not exists
       await ShopSettings.initializeDefault();
       const newSettings = await ShopSettings.get();
-      
+
       return res.status(200).json({
         success: true,
         data: newSettings

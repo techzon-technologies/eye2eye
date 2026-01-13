@@ -5,6 +5,9 @@ const { authenticateToken, staffOrAbove } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Apply authentication to all customer routes
+router.use(authenticateToken);
+
 // GET /api/customers - Get all customers
 router.get('/', [
   query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
@@ -53,7 +56,7 @@ router.get('/', [
 });
 
 // GET /api/customers/:id - Get customer by ID
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', authenticateToken, async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -164,7 +167,7 @@ router.put('/:id', [
 });
 
 // DELETE /api/customers/:id - Delete customer
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', authenticateToken, async (req, res, next) => {
   try {
     const { id } = req.params;
 

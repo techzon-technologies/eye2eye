@@ -5,6 +5,26 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer utilities {
+  .animate-progress-indeterminate {
+    animation: progress-indeterminate 1.5s infinite ease-in-out;
+  }
+
+  @keyframes progress-indeterminate {
+    0% {
+      transform: translateX(-100%) scaleX(0.2);
+    }
+
+    50% {
+      transform: translateX(0%) scaleX(0.5);
+    }
+
+    100% {
+      transform: translateX(100%) scaleX(0.2);
+    }
+  }
+}
+
 @layer base {
   :root {
     /* Deep Space Dark Theme - Default */
@@ -171,6 +191,10 @@
 
   .neon-text {
     text-shadow: 0 0 10px rgba(0, 255, 255, 0.5), 0 0 20px rgba(0, 255, 255, 0.3);
+  }
+
+  .neon-text-white {
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5), 0 0 20px rgba(255, 255, 255, 0.3);
   }
 
   .neon-border {

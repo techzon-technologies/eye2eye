@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 
 export default function Customers() {
   const navigate = useNavigate();
-  const { customers, getCustomerPrescriptions, getCustomerInvoices, setSelectedCustomer, setSelectedPrescription } = useOptical();
+  const { customers, getCustomerPrescriptions, getCustomerInvoices, setSelectedCustomer, setSelectedPrescription, branches } = useOptical();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
 
@@ -280,6 +280,7 @@ export default function Customers() {
                               <TableRow className="border-border hover:bg-muted/50">
                                 <TableHead className="text-muted-foreground">Date</TableHead>
                                 <TableHead className="text-muted-foreground">Invoice</TableHead>
+                                <TableHead className="text-muted-foreground">Branch</TableHead>
                                 <TableHead className="text-muted-foreground">Items</TableHead>
                                 <TableHead className="text-muted-foreground text-right">Amount</TableHead>
                                 <TableHead className="text-muted-foreground text-center">Status</TableHead>
@@ -294,6 +295,9 @@ export default function Customers() {
                                   </TableCell>
                                   <TableCell>
                                     <Badge variant="outline" className="font-mono text-xs border-border text-secondary">{inv.invoiceNo}</Badge>
+                                  </TableCell>
+                                  <TableCell className="text-xs text-muted-foreground">
+                                    {branches.find(b => b.id === inv.branchId)?.name || 'Main Branch'}
                                   </TableCell>
                                   <TableCell className="text-sm text-muted-foreground">
                                     {inv.items.length} items

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Customer, Prescription, Invoice, ShopSettings } from '@/types/optical';
-import { customerAPI, prescriptionAPI, invoiceAPI, settingsAPI, authAPI } from '@/services/api';
+import { Customer, Prescription, Invoice, ShopSettings, Branch, Product } from '@/types/optical';
+import { customerAPI, prescriptionAPI, invoiceAPI, settingsAPI, authAPI, branchAPI, productAPI } from '@/services/api';
 
 interface User {
   id: string;
@@ -17,6 +17,8 @@ interface OpticalContextType {
   customers: Customer[];
   prescriptions: Prescription[];
   invoices: Invoice[];
+  branches: Branch[];
+  products: Product[];
   settings: ShopSettings;
   selectedCustomer: Customer | null;
   selectedPrescription: Prescription | null;
@@ -28,15 +30,20 @@ interface OpticalContextType {
   setSelectedPrescription: (prescription: Prescription | null) => void;
   addCustomer: (customer: Customer) => void;
   addPrescription: (prescription: Prescription) => void;
-  addInvoice: (invoice: Invoice) => void;
+  addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<void>;
   updateSettings: (settings: ShopSettings) => void;
+  clearPrescription: () => void;
   getCustomerPrescriptions: (customerId: string) => Prescription[];
   getCustomerInvoices: (customerId: string) => Invoice[];
   loadCustomers: () => Promise<void>;
   loadPrescriptions: () => Promise<void>;
   loadInvoices: () => Promise<void>;
+  loadBranches: () => Promise<void>;
+  loadProducts: () => Promise<void>;
   loadSettings: () => Promise<void>;
   searchCustomers: (query: string) => Promise<Customer[]>;
+  searchProducts: (query: string, branchId?: string) => Promise<Product[]>;
+  addProduct: (product: any) => Promise<void>;
 }
 
 const OpticalContext = createContext<OpticalContextType | undefined>(undefined);
@@ -46,38 +53,63 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<ShopSettings>({
-    name: 'OptiVision Optical Store',
-    address: '123 Main Street, City Center',
-    phone: '+91 98765 43210',
-    email: 'contact@optivision.com',
-    gstNo: 'GSTIN123456789',
-    taxRate: 18,
-    currency: 'INR',
+    name: '',
+    address: '',
+    phone: '',
+    email: '',
+    gstNo: '',
+    taxRate: 0,
+    currency: 'AED',
   });
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load initial data without authentication
+  // Load initial user and data
   useEffect(() => {
-    loadData();
+    const initializeAuth = async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const response = await authAPI.getProfile();
+          if (response.success && response.user) {
+            setUser(response.user);
+            await loadData();
+          } else {
+            localStorage.removeItem('token');
+          }
+        } catch (err) {
+          console.error('Failed to initialize auth:', err);
+          localStorage.removeItem('token');
+        }
+      }
+      setLoading(false);
+    };
+
+    initializeAuth();
   }, []);
 
   const loadData = async () => {
     try {
-      setLoading(true);
+      // Don't set global loading here if we're just refreshing data
       await Promise.all([
         loadCustomers(),
         loadPrescriptions(),
         loadInvoices(),
+        loadBranches(),
+        loadProducts(),
         loadSettings()
       ]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setLoading(false);
+    } catch (err: any) {
+      if (err.message === 'Invalid or expired token' || err.message?.includes('401')) {
+        logout();
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to load data');
+      }
     }
   };
 
@@ -117,6 +149,30 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const loadBranches = async () => {
+    try {
+      const response = await branchAPI.getAll();
+      if (response.success && response.data) {
+        setBranches(response.data);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load branches');
+      throw err;
+    }
+  };
+
+  const loadProducts = async () => {
+    try {
+      const response = await productAPI.getAll();
+      if (response.success && response.data) {
+        setProducts(response.data);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load products');
+      throw err;
+    }
+  };
+
   const searchCustomers = async (query: string) => {
     try {
       if (!query.trim()) {
@@ -130,6 +186,22 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error('Failed to search customers:', err);
       // Don't set global error for search failure to avoid disrupting UI
+      return [];
+    }
+  };
+
+  const searchProducts = async (query: string, branchId?: string) => {
+    try {
+      if (!query.trim() && !branchId) {
+        return products;
+      }
+      const response = await productAPI.getAll({ search: query, branchId, limit: 20 });
+      if (response.success && response.data) {
+        return response.data;
+      }
+      return [];
+    } catch (err) {
+      console.error('Failed to search products:', err);
       return [];
     }
   };
@@ -158,6 +230,19 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const addProduct = async (productData: any) => {
+    try {
+      const response = await productAPI.create(productData);
+      if (response.success && response.data) {
+        setProducts(prev => [response.data, ...prev]);
+        return response.data;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add product');
+      throw err;
+    }
+  };
+
   const addPrescription = async (prescription: Prescription) => {
     try {
       const response = await prescriptionAPI.create(prescription);
@@ -170,7 +255,7 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addInvoice = async (invoice: Invoice) => {
+  const addInvoice = async (invoice: Omit<Invoice, 'id'>) => {
     try {
       const response = await invoiceAPI.create(invoice);
       if (response.success && response.data) {
@@ -180,6 +265,10 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
       setError(err instanceof Error ? err.message : 'Failed to add invoice');
       throw err;
     }
+  };
+
+  const clearPrescription = () => {
+    setSelectedPrescription(null);
   };
 
   const updateSettings = async (newSettings: ShopSettings) => {
@@ -203,17 +292,21 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (credentials: { username: string; password: string }) => {
-    // Authentication is disabled - simulate login with demo user
-    const demoUser: User = {
-      id: 'demo-user',
-      username: credentials.username,
-      email: 'demo@example.com',
-      fullName: 'Demo User',
-      role: 'admin',
-      isActive: true,
-      createdAt: new Date().toISOString()
-    };
-    setUser(demoUser);
+    try {
+      setLoading(true);
+      const response = await authAPI.login(credentials);
+      if (response.success && response.token) {
+        localStorage.setItem('token', response.token);
+        setUser(response.user);
+        await loadData();
+      } else {
+        throw new Error(response.error || 'Login failed');
+      }
+    } catch (err) {
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = () => {
@@ -232,6 +325,8 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
         customers,
         prescriptions,
         invoices,
+        branches,
+        products,
         settings,
         selectedCustomer,
         selectedPrescription,
@@ -250,8 +345,13 @@ export function OpticalProvider({ children }: { children: ReactNode }) {
         loadCustomers,
         loadPrescriptions,
         loadInvoices,
+        loadBranches,
+        loadProducts,
         loadSettings,
         searchCustomers,
+        searchProducts,
+        addProduct,
+        clearPrescription,
       }}
     >
       {children}

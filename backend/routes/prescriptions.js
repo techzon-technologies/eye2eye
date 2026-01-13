@@ -7,6 +7,9 @@ const { authenticateToken, staffOrAbove } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Apply authentication to all prescription routes
+router.use(authenticateToken);
+
 // GET /api/prescriptions - Get all prescriptions
 router.get('/', [
   query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
@@ -58,7 +61,7 @@ router.get('/', [
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    
+
     const prescription = await Prescription.getById(id);
     if (!prescription) {
       return res.status(404).json({
@@ -90,7 +93,7 @@ router.get('/customer/:customerId', [
     }
 
     const { customerId } = req.params;
-    
+
     const customer = await Customer.getById(customerId);
     if (!customer) {
       return res.status(404).json({
@@ -209,7 +212,7 @@ router.put('/:id', [
     }
 
     const { id } = req.params;
-    
+
     // Check if prescription exists
     const existingPrescription = await Prescription.getById(id);
     if (!existingPrescription) {
@@ -246,7 +249,7 @@ router.put('/:id', [
 router.delete('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    
+
     const prescription = await Prescription.getById(id);
     if (!prescription) {
       return res.status(404).json({
@@ -256,7 +259,7 @@ router.delete('/:id', async (req, res, next) => {
     }
 
     const deleted = await Prescription.delete(id);
-    
+
     if (deleted) {
       res.status(200).json({
         success: true,

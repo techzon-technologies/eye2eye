@@ -7,12 +7,18 @@ const { authenticateToken, staffOrAbove } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Apply authentication to all invoice routes
+router.use(authenticateToken);
+
 // GET /api/invoices - Get all invoices
 router.get('/', [
   query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('Limit must be between 1 and 100'),
+  query('branchId').optional().isInt({ min: 1 }).withMessage('Branch ID must be a positive integer'),
   query('customerId').optional().isInt({ min: 1 }).withMessage('Customer ID must be a positive integer'),
-  query('status').optional().isIn(['pending', 'completed', 'cancelled']).withMessage('Status must be pending, completed, or cancelled'),
+  // Allow comma separated status or single status. We validate if they are valid values manually or via a regex if needed.
+  // query('status').optional().isIn(['pending', 'completed', 'cancelled', 'returned', 'partially_returned']),
+  query('status').optional().isString().withMessage('Status must be a string'),
   query('startDate').optional().isISO8601().withMessage('Start date must be a valid ISO date'),
   query('endDate').optional().isISO8601().withMessage('End date must be a valid ISO date'),
   query('search').optional().trim().isString().withMessage('Search term is invalid')
@@ -29,9 +35,10 @@ router.get('/', [
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 50;
     const offset = (page - 1) * limit;
-    
+
     const filters = {
       customerId: req.query.customerId || undefined,
+      branchId: req.query.branchId || undefined,
       status: req.query.status || undefined,
       startDate: req.query.startDate || undefined,
       endDate: req.query.endDate || undefined,
@@ -60,7 +67,7 @@ router.get('/', [
 router.get('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    
+
     const invoice = await Invoice.getById(id);
     if (!invoice) {
       return res.status(404).json({
@@ -195,7 +202,7 @@ router.put('/:id', [
     }
 
     const { id } = req.params;
-    
+
     // Check if invoice exists
     const existingInvoice = await Invoice.getById(id);
     if (!existingInvoice) {
@@ -248,7 +255,7 @@ router.put('/:id', [
 
 // PUT /api/invoices/:id/status - Update invoice status
 router.put('/:id/status', [
-  body('status').isIn(['pending', 'completed', 'cancelled']).withMessage('Status must be pending, completed, or cancelled')
+  body('status').isIn(['pending', 'completed', 'cancelled', 'returned', 'partially_returned']).withMessage('Status must be pending, completed, cancelled, returned, or partially_returned')
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -261,7 +268,7 @@ router.put('/:id/status', [
 
     const { id } = req.params;
     const { status } = req.body;
-    
+
     const existingInvoice = await Invoice.getById(id);
     if (!existingInvoice) {
       return res.status(404).json({
@@ -286,7 +293,7 @@ router.put('/:id/status', [
 router.delete('/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    
+
     const invoice = await Invoice.getById(id);
     if (!invoice) {
       return res.status(404).json({
@@ -306,6 +313,113 @@ router.delete('/:id', async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+// POST /api/invoices/:id/return - Return items from invoice
+router.post('/:id/return', [
+  body('items').isArray({ min: 1 }).withMessage('Items array is required'),
+  body('items.*.itemId').isInt({ min: 1 }).withMessage('Item ID must be a positive integer'),
+  body('items.*.quantity').isInt({ min: 1 }).withMessage('Quantity must be a positive integer'),
+  body('items.*.reason').optional().isString(),
+  body('branchId').isInt({ min: 1 }).withMessage('Branch ID is required')
+], async (req, res, next) => {
+  const db = require('../config/database');
+  const connection = await db.getConnection();
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, errors: errors.array() });
+    }
+
+    const { id } = req.params;
+    const { items, branchId } = req.body;
+
+    const invoice = await Invoice.getById(id);
+    if (!invoice) {
+      return res.status(404).json({ success: false, error: 'Invoice not found' });
+    }
+
+    await connection.beginTransaction();
+
+    for (const item of items) {
+      // 1. Verify item exists in invoice and calculate returnable qty
+      const [rows] = await connection.query(
+        'SELECT * FROM invoice_items WHERE id = ? AND invoice_id = ?',
+        [item.itemId, id]
+      );
+
+      if (rows.length === 0) {
+        throw new Error(`Item ${item.itemId} not found in invoice`);
+      }
+
+      const invoiceItem = rows[0];
+      const currentReturned = invoiceItem.returned_quantity || 0;
+
+      if (currentReturned + item.quantity > invoiceItem.quantity) {
+        throw new Error(`Cannot return ${item.quantity}. Only ${invoiceItem.quantity - currentReturned} remaining.`);
+      }
+
+      // 2. Update returned_quantity
+      await connection.query(
+        'UPDATE invoice_items SET returned_quantity = returned_quantity + ? WHERE id = ?',
+        [item.quantity, item.itemId]
+      );
+
+      // 3. Adjust Stock (Increase)
+      if (invoiceItem.product_id && invoiceItem.category !== 'service') {
+        // Update branch stock
+        await connection.query(
+          'UPDATE branch_stock SET quantity = quantity + ? WHERE product_id = ? AND branch_id = ?',
+          [item.quantity, invoiceItem.product_id, branchId]
+        );
+
+        // Update global stock
+        await connection.query(
+          'UPDATE products SET stock = (SELECT SUM(quantity) FROM branch_stock WHERE product_id = ?) WHERE id = ?',
+          [invoiceItem.product_id, invoiceItem.product_id]
+        );
+
+        // Optional: Record stock movement log here if table exists
+      }
+    }
+
+    // 4. Update Invoice Status
+    const [itemStats] = await connection.query(
+      'SELECT SUM(quantity) as total_qty, SUM(returned_quantity) as returned_qty FROM invoice_items WHERE invoice_id = ?',
+      [id]
+    );
+
+    let newStatus = invoice.status;
+    if (itemStats.length > 0) {
+      const { total_qty, returned_qty } = itemStats[0];
+      if (Number(returned_qty) === Number(total_qty)) {
+        newStatus = 'returned';
+      } else if (Number(returned_qty) > 0) {
+        newStatus = 'partially_returned';
+      }
+    }
+
+    if (newStatus !== invoice.status) {
+      await connection.query('UPDATE invoices SET status = ? WHERE id = ?', [newStatus, id]);
+    }
+
+    await connection.commit();
+
+    // Fetch updated invoice
+    const updatedInvoice = await Invoice.getById(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Items returned successfully',
+      data: updatedInvoice
+    });
+
+  } catch (error) {
+    if (connection) await connection.rollback();
+    next(error);
+  } finally {
+    if (connection) connection.release();
   }
 });
 

@@ -5,7 +5,7 @@
   const helmet = require('helmet');
   const rateLimit = require('express-rate-limit');
   require('dotenv').config();
-  
+
   const db = require('./config/database');
   const errorHandler = require('./middleware/errorHandler');
 
@@ -16,6 +16,8 @@
   const invoiceRoutes = require('./routes/invoices');
   const productRoutes = require('./routes/products');
   const settingsRoutes = require('./routes/settings');
+  const branchRoutes = require('./routes/branches');
+  const serviceRoutes = require('./routes/services');
 
   const app = express();
   const PORT = process.env.PORT || 3020;
@@ -28,18 +30,15 @@
   app.use(helmet());
   // Configure CORS to allow multiple origins
   const corsOptions = {
+    origin: '*', // Default for safety, will be overriden below
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
   };
 
   if (process.env.NODE_ENV === 'development') {
-    // Allow both production and development origins in development
-    corsOptions.origin = [
-      'https://eye2eye.webby.one',
-      'http://localhost:8092',
-      'http://127.0.0.1:8092',
-      'http://localhost:5173', // Default Vite port
-      'http://127.0.0.1:5173'  // Alternative default Vite port
-    ];
+    // In development, be more permissive
+    corsOptions.origin = true; // Reflect origin
   } else {
     // In production, only allow production origin
     corsOptions.origin = process.env.FRONTEND_URL || 'https://eye2eye.webby.one';
@@ -74,12 +73,14 @@
   app.use('/api/invoices', invoiceRoutes);
   app.use('/api/products', productRoutes);
   app.use('/api/settings', settingsRoutes);
+  app.use('/api/branches', branchRoutes);
+  app.use('/api/services', serviceRoutes);
 
   // Health check endpoint
   app.get('/api/health', (req, res) => {
-    res.status(200).json({ 
+    res.status(200).json({
       success: true,
-      status: 'OK', 
+      status: 'OK',
       message: 'Eye2Eye Backend API is running',
       timestamp: new Date().toISOString()
     });

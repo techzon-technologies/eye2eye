@@ -2,7 +2,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { generateToken } = require('../utils/jwt');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, adminOnly } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -21,6 +21,7 @@ router.post('/login', [
     }
 
     const { username, password } = req.body;
+    console.log(`[AUTH] Login attempt for: ${username}`);
 
     // Find user by username or email
     let user = await User.getByUsername(username);
@@ -29,6 +30,7 @@ router.post('/login', [
     }
 
     if (!user) {
+      console.log(`[AUTH] User NOT found for: ${username}`);
       return res.status(401).json({
         success: false,
         error: 'Invalid credentials'
@@ -44,7 +46,8 @@ router.post('/login', [
       });
     }
 
-    if (!user.is_active) {
+    if (!user.isActive) {
+      console.log(`[AUTH] Account DEACTIVATED for: ${username}`, { isActive: user.isActive });
       return res.status(401).json({
         success: false,
         error: 'Account is deactivated'
@@ -61,7 +64,7 @@ router.post('/login', [
 
     // Return user info and token (excluding password hash)
     const { passwordHash, ...userInfo } = user;
-    
+
     res.status(200).json({
       success: true,
       token,
@@ -73,7 +76,7 @@ router.post('/login', [
 });
 
 // Register route (for admin to create new users)
-router.post('/register', authenticateToken, [
+router.post('/register', authenticateToken, adminOnly, [
   body('username').notEmpty().withMessage('Username is required'),
   body('email').isEmail().withMessage('Valid email is required'),
   body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
@@ -135,61 +138,35 @@ router.post('/register', authenticateToken, [
   }
 });
 
-// Public signup route (allows new users to register themselves)
-router.post('/signup', [
-  body('username').notEmpty().withMessage('Username is required'),
-  body('email').isEmail().withMessage('Valid email is required'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
-  body('fullName').notEmpty().withMessage('Full name is required')
-], async (req, res, next) => {
+// Admin Initial Setup (allows first creation if no admins exist)
+router.post('/setup-admin', async (req, res, next) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
+    const adminCount = await User.getCount();
+    if (adminCount > 0) {
+      return res.status(403).json({
         success: false,
-        errors: errors.array()
+        error: 'Registration is now restricted to Admins only'
       });
     }
 
     const { username, email, password, fullName } = req.body;
 
-    // Check if user already exists
-    const existingUserByUsername = await User.getByUsername(username);
-    if (existingUserByUsername) {
-      return res.status(400).json({
-        success: false,
-        error: 'Username already exists'
-      });
-    }
-
-    const existingUserByEmail = await User.getByEmail(email);
-    if (existingUserByEmail) {
-      return res.status(400).json({
-        success: false,
-        error: 'Email already exists'
-      });
-    }
-
-    // Create new user with default role 'staff'
     const newUser = await User.create({
       username,
       email,
       password,
       fullName,
-      role: 'staff'  // Default role for self-registered users
+      role: 'admin'
     });
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully',
+      message: 'Initial Admin account created',
       user: {
         id: newUser.id,
         username: newUser.username,
-        email: newUser.email,
         fullName: newUser.fullName,
-        role: newUser.role,
-        isActive: newUser.isActive,
-        createdAt: newUser.createdAt
+        role: newUser.role
       }
     });
   } catch (error) {
@@ -201,7 +178,7 @@ router.post('/signup', [
 router.get('/profile', authenticateToken, async (req, res, next) => {
   try {
     const user = await User.getById(req.user.id);
-    
+
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -279,6 +256,19 @@ router.put('/profile', authenticateToken, [
         isActive: updatedUser.isActive,
         createdAt: updatedUser.createdAt
       }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get all users (Admin only)
+router.get('/users', authenticateToken, adminOnly, async (req, res, next) => {
+  try {
+    const users = await User.getAll();
+    res.status(200).json({
+      success: true,
+      data: users
     });
   } catch (error) {
     next(error);

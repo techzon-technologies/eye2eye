@@ -65,7 +65,7 @@ export function CustomerSelector({ onSelect }: CustomerSelectorProps) {
             <div className="absolute inset-0 bg-primary/20 blur-md rounded-xl opacity-0 group-focus-within:opacity-100 transition-opacity" />
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground z-10" />
             <Input
-              placeholder="Search by name or mobile..."
+              placeholder="Search by ID, Name, Mobile or Email..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);

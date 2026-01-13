@@ -1,8 +1,6 @@
+import { Service, ServiceStatus } from '@/types/optical';
 // API service configuration
-const API_BASE_URL = (import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '') ||
-  (process.env.NODE_ENV === 'development'
-    ? 'http://localhost:3020/api'
-    : 'https://eye2eyebackend.webby.one/api');
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '') + '/api';
 
 // Define API endpoints
 const API_ENDPOINTS = {
@@ -11,16 +9,31 @@ const API_ENDPOINTS = {
   INVOICES: `${API_BASE_URL}/invoices`,
   PRODUCTS: `${API_BASE_URL}/products`,
   AUTH: `${API_BASE_URL}/auth`,
-  SETTINGS: `${API_BASE_URL}/settings`
+  SETTINGS: `${API_BASE_URL}/settings`,
+  BRANCHES: `${API_BASE_URL}/branches`,
+  SERVICES: `${API_BASE_URL}/services`
 };
 
 // Generic API request function
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  if (endpoint.includes('undefined')) {
+    console.warn('Potential undefined API endpoint detected:', endpoint, new Error().stack);
+  }
+
   const defaultOptions: RequestInit = {
     headers: {
       'Content-Type': 'application/json'
     }
   };
+
+  // Add token if it exists
+  const token = localStorage.getItem('token');
+  if (token) {
+    defaultOptions.headers = {
+      ...defaultOptions.headers,
+      'Authorization': `Bearer ${token}`
+    };
+  }
 
   const response = await fetch(endpoint, {
     ...defaultOptions,
@@ -81,7 +94,12 @@ export const prescriptionAPI = {
 
 // Invoice API functions
 export const invoiceAPI = {
-  getAll: () => apiRequest(API_ENDPOINTS.INVOICES),
+  getAll: (params?: { page?: number; limit?: number; search?: string; customerId?: string; branchId?: string; status?: string; startDate?: string; endDate?: string }) => {
+    const queryString = params
+      ? '?' + new URLSearchParams(params as any).toString()
+      : '';
+    return apiRequest(API_ENDPOINTS.INVOICES + queryString);
+  },
   getById: (id: string) => apiRequest(`${API_ENDPOINTS.INVOICES}/${id}`),
   create: (data: any) => apiRequest(API_ENDPOINTS.INVOICES, {
     method: 'POST',
@@ -97,7 +115,12 @@ export const invoiceAPI = {
   }),
   delete: (id: string) => apiRequest(`${API_ENDPOINTS.INVOICES}/${id}`, {
     method: 'DELETE'
-  })
+  }),
+  returnItems: (id: string | number, data: { items: { itemId: number; quantity: number; reason?: string }[]; branchId: number }) =>
+    apiRequest(`${API_ENDPOINTS.INVOICES}/${id}/return`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };
 
 // Auth API functions
@@ -120,6 +143,10 @@ export const authAPI = {
     return response.json();
   },
   register: (userData: any) => apiRequest(`${API_ENDPOINTS.AUTH}/register`, {
+    method: 'POST',
+    body: JSON.stringify(userData)
+  }),
+  setupAdmin: (userData: any) => apiRequest(`${API_ENDPOINTS.AUTH}/setup-admin`, {
     method: 'POST',
     body: JSON.stringify(userData)
   }),
@@ -146,7 +173,12 @@ export const settingsAPI = {
 
 // Product API functions
 export const productAPI = {
-  getAll: () => apiRequest(API_ENDPOINTS.PRODUCTS),
+  getAll: (params?: { category?: string; search?: string; branchId?: string; page?: number; limit?: number }) => {
+    const queryString = params
+      ? '?' + new URLSearchParams(params as any).toString()
+      : '';
+    return apiRequest(API_ENDPOINTS.PRODUCTS + queryString);
+  },
   getById: (id: string) => apiRequest(`${API_ENDPOINTS.PRODUCTS}/${id}`),
   create: (data: any) => apiRequest(API_ENDPOINTS.PRODUCTS, {
     method: 'POST',
@@ -158,5 +190,59 @@ export const productAPI = {
   }),
   delete: (id: string) => apiRequest(`${API_ENDPOINTS.PRODUCTS}/${id}`, {
     method: 'DELETE'
+  }),
+  updateStock: (productId: string, branchId: string, quantity: number) => apiRequest(`${API_ENDPOINTS.PRODUCTS}/${productId}/stock`, {
+    method: 'PUT',
+    body: JSON.stringify({ branchId, quantity })
+  }),
+  adjustStock: (productId: string, data: { branchId: number; adjustment: number; reason?: string }) => apiRequest(`${API_ENDPOINTS.PRODUCTS}/${productId}/stock/adjust`, {
+    method: 'POST',
+    body: JSON.stringify(data)
   })
+};
+
+// Branch API functions
+export const branchAPI = {
+  getAll: (params?: { city?: string; isActive?: boolean; search?: string }) => {
+    const queryString = params
+      ? '?' + new URLSearchParams(params as any).toString()
+      : '';
+    return apiRequest(API_ENDPOINTS.BRANCHES + queryString);
+  },
+  getLocations: () => apiRequest(`${API_ENDPOINTS.BRANCHES}/locations`),
+  getById: (id: string) => apiRequest(`${API_ENDPOINTS.BRANCHES}/${id}`),
+  create: (data: any) => apiRequest(API_ENDPOINTS.BRANCHES, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  update: (id: string, data: any) => apiRequest(`${API_ENDPOINTS.BRANCHES}/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  delete: (id: string) => apiRequest(`${API_ENDPOINTS.BRANCHES}/${id}`, {
+    method: 'DELETE'
+  }),
+};
+
+export const serviceAPI = {
+  getAll: (params?: { page?: number; limit?: number; search?: string; status?: string; customerId?: string }) => {
+    const queryString = params
+      ? '?' + new URLSearchParams(params as any).toString()
+      : '';
+    return apiRequest(API_ENDPOINTS.SERVICES + queryString);
+  },
+  getById: (id: string) => apiRequest(`${API_ENDPOINTS.SERVICES}/${id}`),
+  create: (data: any) => apiRequest(API_ENDPOINTS.SERVICES, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  update: (id: string, data: any) => apiRequest(`${API_ENDPOINTS.SERVICES}/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  updateStatus: (id: string, status: string) => apiRequest(`${API_ENDPOINTS.SERVICES}/${id}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({ status })
+  }),
+  getNextNumber: () => apiRequest(`${API_ENDPOINTS.SERVICES}/next-number`),
 };

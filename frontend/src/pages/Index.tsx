@@ -1,4 +1,4 @@
-import { Eye, FileText, Users, TrendingUp, ArrowRight, Calendar, Plus, Activity, DollarSign, Clock } from 'lucide-react';
+import { Eye, FileText, Users, TrendingUp, ArrowRight, Calendar, Plus, Activity, DollarSign, Clock, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -6,19 +6,27 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useOptical } from '@/contexts/OpticalContext';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils'; // Ensure cn is imported if used
+import { cn } from '@/lib/utils';
+import { BranchSelector } from '@/components/common/BranchSelector';
+import { useState, useMemo } from 'react';
 
 export default function Index() {
   const navigate = useNavigate();
-  const { user, customers, prescriptions, invoices } = useOptical();
+  const { user, customers, prescriptions, invoices, branches } = useOptical();
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('all');
 
-  const totalRevenue = invoices.reduce((sum, inv) => sum + inv.netAmount, 0);
+  const filteredInvoices = useMemo(() => {
+    if (selectedBranchId === 'all') return invoices;
+    return invoices.filter(inv => inv.branchId?.toString() === selectedBranchId);
+  }, [invoices, selectedBranchId]);
+
+  const totalRevenue = filteredInvoices.reduce((sum, inv) => sum + inv.netAmount, 0);
   const todayDate = new Date();
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat('en-AE', {
       style: 'currency',
-      currency: 'INR',
+      currency: 'AED',
       minimumFractionDigits: 0,
     }).format(amount);
   };
@@ -56,7 +64,7 @@ export default function Index() {
     },
     {
       title: 'Invoices',
-      value: invoices.length,
+      value: filteredInvoices.length,
       subtitle: '8 paid today',
       icon: FileText,
       color: 'text-amber-400',
@@ -104,13 +112,25 @@ export default function Index() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 backdrop-blur-md bg-background/50 border border-border p-2 rounded-xl">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Calendar className="h-5 w-5 text-primary" />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 backdrop-blur-md bg-background/50 border border-border p-2 rounded-xl">
+            <div className="flex items-center gap-3 pr-4 sm:border-r border-border/50">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Calendar className="h-5 w-5 text-primary" />
+              </div>
+              <div className="pr-2">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Today</p>
+                <p className="text-sm font-semibold text-foreground whitespace-nowrap">{format(todayDate, 'MMMM do, yyyy')}</p>
+              </div>
             </div>
-            <div className="pr-2">
-              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Today</p>
-              <p className="text-sm font-semibold text-foreground">{format(todayDate, 'MMMM do, yyyy')}</p>
+
+            <div className="flex items-center gap-2 px-2 min-w-[200px]">
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+              <div className="flex-1">
+                <BranchSelector
+                  selectedBranchId={selectedBranchId === 'all' ? '' : selectedBranchId}
+                  onSelect={(id) => setSelectedBranchId(id || 'all')}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -199,11 +219,17 @@ export default function Index() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
-                        {invoices.slice(0, 5).map((invoice) => {
+                        {filteredInvoices.slice(0, 5).map((invoice) => {
                           const customer = customers.find(c => c.id === invoice.customerId);
+                          const branch = branches.find(b => b.id === invoice.branchId);
                           return (
                             <tr key={invoice.id} className="hover:bg-muted/50 transition-colors">
-                              <td className="px-6 py-4 font-mono text-xs">{invoice.invoiceNo}</td>
+                              <td className="px-6 py-4 font-mono text-xs">
+                                <div className="flex flex-col">
+                                  <span>{invoice.invoiceNo}</span>
+                                  <span className="text-[10px] text-muted-foreground">{branch?.name || 'Main Branch'}</span>
+                                </div>
+                              </td>
                               <td className="px-6 py-4 font-medium text-foreground">{customer?.name}</td>
                               <td className="px-6 py-4 font-bold text-emerald-400">{formatCurrency(invoice.netAmount)}</td>
                               <td className="px-6 py-4">

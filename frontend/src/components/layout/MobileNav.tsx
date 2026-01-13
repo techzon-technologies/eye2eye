@@ -1,10 +1,10 @@
-import { Eye, FileText, Users, LayoutDashboard } from 'lucide-react';
+import { Eye, FileText, Users, LayoutDashboard, Package } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
 const navigationItems = [
     { title: 'Dashboard', url: '/', icon: LayoutDashboard },
-    { title: 'Prescriptions', url: '/prescriptions', icon: Eye },
+    { title: 'Products', url: '/products', icon: Package },
     { title: 'Sales', url: '/sales', icon: FileText },
     { title: 'Customers', url: '/customers', icon: Users },
 ];

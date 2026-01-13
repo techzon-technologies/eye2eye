@@ -9,6 +9,7 @@ class Invoice {
     this.prescriptionId = data.prescriptionId || data.prescription_id;
     this.date = data.date;
     this.salesPerson = data.sales_person || data.salesPerson;
+    this.branchId = data.branch_id || data.branchId;
     this.branch = data.branch;
     this.subtotal = parseFloat(data.subtotal) || 0;
     this.totalDiscount = parseFloat(data.total_discount || data.totalDiscount) || 0;
@@ -38,8 +39,14 @@ class Invoice {
     }
 
     if (filters.status) {
-      query += ' AND i.status = ?';
-      params.push(filters.status);
+      const statuses = filters.status.split(',');
+      if (statuses.length > 1) {
+        query += ` AND i.status IN (${statuses.map(() => '?').join(',')})`;
+        params.push(...statuses);
+      } else {
+        query += ' AND i.status = ?';
+        params.push(filters.status);
+      }
     }
 
     if (filters.startDate && filters.endDate) {
@@ -125,21 +132,21 @@ class Invoice {
       // First, create the invoice
       const {
         invoiceNo, customerId, prescriptionId, date, salesPerson,
-        branch, subtotal, totalDiscount, totalTax, netAmount,
+        branchId, branch, subtotal, totalDiscount, totalTax, netAmount,
         paymentMethod, status, items
       } = invoiceData;
 
       const invoiceQuery = `
         INSERT INTO invoices (
           invoice_no, customer_id, prescription_id, date, sales_person, 
-          branch, subtotal, total_discount, total_tax, net_amount, 
+          branch_id, branch, subtotal, total_discount, total_tax, net_amount, 
           payment_method, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const invoiceParams = [
         invoiceNo, customerId, prescriptionId, date, salesPerson,
-        branch, subtotal, totalDiscount, totalTax, netAmount,
+        branchId, branch, subtotal, totalDiscount, totalTax, netAmount,
         paymentMethod, status
       ];
 
@@ -163,11 +170,18 @@ class Invoice {
 
           await connection.query(itemQuery, itemParams);
 
-          // Update product stock
-          if (item.productId) {
+          // Update product stock if it's not a service
+          if (item.productId && item.category !== 'service') {
+            // Deduct from branch-specific stock
             await connection.query(
-              'UPDATE products SET stock = stock - ? WHERE id = ?',
-              [item.quantity, item.productId]
+              'UPDATE branch_stock SET quantity = quantity - ? WHERE product_id = ? AND branch_id = ?',
+              [item.quantity, item.productId, branchId]
+            );
+
+            // Sync global product stock (optimized sum)
+            await connection.query(
+              'UPDATE products SET stock = (SELECT SUM(quantity) FROM branch_stock WHERE product_id = ?) WHERE id = ?',
+              [item.productId, item.productId]
             );
           }
         }
@@ -231,11 +245,18 @@ class Invoice {
 
           await connection.query(itemQuery, itemParams);
 
-          // Update product stock
-          if (item.productId) {
+          // Update product stock if it's not a service
+          if (item.productId && item.category !== 'service') {
+            // Deduct from branch-specific stock
             await connection.query(
-              'UPDATE products SET stock = stock - ? WHERE id = ?',
-              [item.quantity, item.productId]
+              'UPDATE branch_stock SET quantity = quantity - ? WHERE product_id = ? AND branch_id = ?',
+              [item.quantity, item.productId, updateData.branch_id || id] // Fallback to current branch
+            );
+
+            // Sync global product stock
+            await connection.query(
+              'UPDATE products SET stock = (SELECT SUM(quantity) FROM branch_stock WHERE product_id = ?) WHERE id = ?',
+              [item.productId, item.productId]
             );
           }
         }

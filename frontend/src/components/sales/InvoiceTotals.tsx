@@ -11,9 +11,9 @@ interface InvoiceTotalsProps {
 
 export function InvoiceTotals({ subtotal, totalDiscount, totalTax, netAmount }: InvoiceTotalsProps) {
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat('en-AE', {
       style: 'currency',
-      currency: 'INR',
+      currency: 'AED',
       minimumFractionDigits: 0,
     }).format(amount);
   };
@@ -26,31 +26,31 @@ export function InvoiceTotals({ subtotal, totalDiscount, totalTax, netAmount }: 
       </div>
       <div className="space-y-4 pt-2">
         <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
+          <span className="flex items-center gap-2 text-white/90">
             <Coins className="h-4 w-4" />
             Subtotal
           </span>
-          <span className="font-mono font-medium text-foreground">{formatCurrency(subtotal)}</span>
+          <span className="font-mono font-medium text-white">{formatCurrency(subtotal)}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <TrendingDown className="h-4 w-4 text-secondary" />
+          <span className="flex items-center gap-2 text-white/90">
+            <TrendingDown className="h-4 w-4 text-purple-400" />
             Discount
           </span>
-          <span className="font-mono font-medium text-secondary">-{formatCurrency(totalDiscount)}</span>
+          <span className="font-mono font-medium text-white">-{formatCurrency(totalDiscount)}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
+          <span className="flex items-center gap-2 text-white/90">
             <TrendingUp className="h-4 w-4 text-primary" />
             GST/Tax
           </span>
-          <span className="font-mono font-medium text-primary">+{formatCurrency(totalTax)}</span>
+          <span className="font-mono font-medium text-white">+{formatCurrency(totalTax)}</span>
         </div>
         <Separator className="bg-border" />
         <div className="flex items-center justify-between pt-2">
-          <span className="text-lg font-semibold text-foreground">Net Amount</span>
+          <span className="text-lg font-semibold text-white">Net Amount</span>
           <div className="text-right">
-            <span className="font-mono text-2xl font-bold text-primary neon-text">
+            <span className="font-mono text-2xl font-bold text-white">
               {formatCurrency(netAmount)}
             </span>
           </div>

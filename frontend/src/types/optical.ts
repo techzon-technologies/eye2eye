@@ -40,6 +40,8 @@ export interface InvoiceItem {
   discountPercent: number;
   taxPercent: number;
   amount: number;
+  productId?: string;
+  returnedQuantity?: number; // Added to track returns
 }
 
 export interface Invoice {
@@ -49,6 +51,7 @@ export interface Invoice {
   prescriptionId?: string;
   date: Date;
   salesPerson: string;
+  branchId?: string;
   branch: string;
   items: InvoiceItem[];
   subtotal: number;
@@ -56,7 +59,8 @@ export interface Invoice {
   totalTax: number;
   netAmount: number;
   paymentMethod: 'cash' | 'card' | 'upi' | 'bank_transfer' | 'credit';
-  status: 'pending' | 'completed' | 'cancelled';
+  status: 'pending' | 'completed' | 'cancelled' | 'returned' | 'partially_returned';
+  customer?: Customer;
 }
 
 export interface Product {
@@ -67,6 +71,25 @@ export interface Product {
   price: number;
   taxPercent: number;
   stock: number;
+  branchStock?: BranchStock[];
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  city: string;
+  area: string;
+  address: string;
+  phone: string;
+  isActive: boolean;
+}
+
+export interface BranchStock {
+  branchId: string;
+  branchName: string;
+  city: string;
+  area: string;
+  quantity: number;
 }
 
 export interface ShopSettings {
@@ -77,4 +100,27 @@ export interface ShopSettings {
   gstNo: string;
   taxRate: number;
   currency: string;
+}
+
+export type ServiceStatus = 'pending' | 'in_progress' | 'completed' | 'delivered' | 'cancelled';
+
+export interface Service {
+  id: string;
+  customerId: string;
+  customerName?: string;
+  customerMobile?: string;
+  customerEmail?: string;
+  serviceNo: string;
+  receivedDate: string;
+  expectedDeliveryDate?: string;
+  itemName: string;
+  issueDescription?: string;
+  technicianNotes?: string;
+  status: ServiceStatus;
+  estimatedCost: number;
+  advancePaid: number;
+  finalCost: number;
+  invoiceId?: string;
+  invoiceNo?: string;
+  createdAt: string;
 }

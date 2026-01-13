@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,10 +9,13 @@ import { useToast } from '@/hooks/use-toast';
 import { authAPI } from '@/services/api';
 
 export default function SignupPage() {
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [formData, setFormData] = useState({
+    username: '',
+    email: '',
+    password: '',
+    fullName: ''
+  });
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -21,30 +25,19 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const response = await authAPI.signup({
-        username,
-        email,
-        password,
-        fullName
-      });
-      
+      const response = await authAPI.setupAdmin(formData);
+
       if (response.success) {
         toast({
-          title: 'Signup Successful',
-          description: `Account created successfully! Please log in.`,
+          title: 'Setup Successful',
+          description: `Admin account created! Please log in.`,
         });
         navigate('/login');
-      } else {
-        toast({
-          title: 'Signup Failed',
-          description: response.error || 'Failed to create account',
-          variant: 'destructive',
-        });
       }
     } catch (error: any) {
       toast({
-        title: 'Signup Error',
-        description: error.message || 'An error occurred during signup',
+        title: 'Setup Failed',
+        description: error.message || 'An error occurred during account setup',
         variant: 'destructive',
       });
     } finally {
@@ -58,7 +51,7 @@ export default function SignupPage() {
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">Eye2Eye Optical</CardTitle>
           <CardDescription className="text-muted-foreground">
-            Create your account
+            Initial Admin Account Setup
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
@@ -69,8 +62,8 @@ export default function SignupPage() {
                 id="fullName"
                 type="text"
                 placeholder="Enter full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                value={formData.fullName}
+                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 required
                 disabled={loading}
               />
@@ -81,8 +74,8 @@ export default function SignupPage() {
                 id="username"
                 type="text"
                 placeholder="Enter username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 required
                 disabled={loading}
               />
@@ -93,37 +86,47 @@ export default function SignupPage() {
                 id="email"
                 type="email"
                 placeholder="Enter email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required
                 disabled={loading}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter password (minimum 6 characters)"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                disabled={loading}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter password (minimum 8 characters)"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  required
+                  minLength={8}
+                  disabled={loading}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col">
-            <Button 
-              type="submit" 
-              className="w-full" 
+            <Button
+              type="submit"
+              className="w-full"
               disabled={loading}
             >
-              {loading ? 'Creating account...' : 'Create Account'}
+              {loading ? 'Initializing...' : 'Setup Admin Account'}
             </Button>
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link 
+              <Link
                 to="/login"
                 className="text-primary hover:underline font-medium"
               >

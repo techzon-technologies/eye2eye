@@ -9,7 +9,7 @@ class ShopSettings {
     this.email = data.email;
     this.gstNo = data.gst_no || data.gstNo;
     this.taxRate = parseFloat(data.tax_rate || data.taxRate) || 0;
-    this.currency = data.currency || 'INR';
+    this.currency = data.currency || 'AED';
     this.createdAt = data.createdAt || data.created_at;
     this.updatedAt = data.updatedAt || data.updated_at;
   }
@@ -61,7 +61,7 @@ class ShopSettings {
       'info@eye2eye.com',
       'GST123456789',
       18.00,
-      'INR'
+      'AED'
     ]);
     return this.get();
   }

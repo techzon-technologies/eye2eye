@@ -31,10 +31,10 @@ export function ThemeToggle() {
     };
 
     return (
-        <div className="fixed right-0 top-1/2 -translate-y-1/2 z-50 group">
+        <div className="fixed right-0 top-6 z-50 group">
             <div className={cn(
                 "flex items-center transition-transform duration-300 ease-out",
-                isOpen ? "translate-x-0" : "translate-x-[calc(100%-2rem)] md:group-hover:translate-x-0"
+                isOpen ? "translate-x-0" : "translate-x-[calc(100%-2rem)]"
             )}>
 
                 {/* Visual Tab / Handle - Toggle Button */}
@@ -42,7 +42,7 @@ export function ThemeToggle() {
                     onClick={() => setIsOpen(!isOpen)}
                     className="bg-primary/20 backdrop-blur-md rounded-l-lg p-0 w-8 h-10 flex items-center justify-center border-y border-l border-primary/30 cursor-pointer shadow-[-5px_0_15px_rgba(0,0,0,0.1)] hover:bg-background/80 transition-colors"
                 >
-                    <ChevronLeft className={cn("h-4 w-4 text-primary transition-transform duration-300", isOpen && "rotate-180", "md:group-hover:rotate-180")} />
+                    <ChevronLeft className={cn("h-4 w-4 text-primary transition-transform duration-300", isOpen && "rotate-180")} />
                 </div>
 
                 {/* Content Panel */}

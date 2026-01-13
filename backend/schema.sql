@@ -13,7 +13,7 @@ CREATE TABLE shop_settings (
     email VARCHAR(100),
     gst_no VARCHAR(50),
     tax_rate DECIMAL(5,2) DEFAULT 0.00,
-    currency VARCHAR(10) DEFAULT 'INR',
+    currency VARCHAR(10) DEFAULT 'AED',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -49,6 +49,8 @@ CREATE TABLE products (
     name VARCHAR(255) NOT NULL,
     code VARCHAR(50) UNIQUE NOT NULL,
     category ENUM('frame', 'lens', 'accessory', 'service') NOT NULL,
+    description TEXT,
+    unit VARCHAR(20) DEFAULT 'Pcs',
     price DECIMAL(10,2) NOT NULL,
     tax_percent DECIMAL(5,2) DEFAULT 0.00,
     stock INT DEFAULT 0,
@@ -122,7 +124,7 @@ CREATE TABLE invoice_items (
 
 -- Insert default shop settings
 INSERT INTO shop_settings (shop_name, address, phone, email, gst_no, tax_rate, currency) VALUES
-('Eye2Eye Optical', '123 Main Street, Mumbai', '+91 98765 43210', 'info@eye2eye.com', 'GST123456789', 18.00, 'INR');
+('Eye2Eye Optical', '123 Main Street, Mumbai', '+91 98765 43210', 'info@eye2eye.com', 'GST123456789', 18.00, 'AED');
 
 -- Insert default admin user (password should be hashed in real implementation)
 INSERT INTO users (username, email, password_hash, full_name, role) VALUES

@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
     ],
   },
   define: {
-    'process.env.VITE_API_URL': JSON.stringify('https://eye2eyebackend.webby.one'),
+    'import.meta.env.VITE_API_URL': JSON.stringify(mode === 'development' ? 'http://localhost:3020' : 'https://eye2eyebackend.webby.one'),
   },
   plugins: [react()],
   resolve: {

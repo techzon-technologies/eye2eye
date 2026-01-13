@@ -13,6 +13,7 @@ class InvoiceItem {
     this.discountPercent = parseFloat(data.discount_percent || data.discountPercent) || 0;
     this.taxPercent = parseFloat(data.tax_percent || data.taxPercent) || 0;
     this.amount = parseFloat(data.amount) || 0;
+    this.returnedQuantity = parseInt(data.returnedQuantity || data.returned_quantity) || 0;
     this.createdAt = data.createdAt || data.created_at;
   }
 
@@ -21,7 +22,7 @@ class InvoiceItem {
     const query = `
       SELECT id, invoice_id as invoiceId, product_id as productId, product_name as productName, 
              item_code as itemCode, category, quantity, rate, discount_percent as discountPercent, 
-             tax_percent as taxPercent, amount, created_at as createdAt
+             tax_percent as taxPercent, amount, returned_quantity as returnedQuantity, created_at as createdAt
       FROM invoice_items 
       WHERE invoice_id = ?
       ORDER BY created_at ASC
@@ -72,7 +73,7 @@ class InvoiceItem {
     const query = `
       SELECT id, invoice_id as invoiceId, product_id as productId, product_name as productName, 
              item_code as itemCode, category, quantity, rate, discount_percent as discountPercent, 
-             tax_percent as taxPercent, amount, created_at as createdAt
+             tax_percent as taxPercent, amount, returned_quantity as returnedQuantity, created_at as createdAt
       FROM invoice_items 
       WHERE id = ?
     `;

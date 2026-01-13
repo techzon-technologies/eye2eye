@@ -8,7 +8,9 @@ class User {
     this.email = data.email;
     this.fullName = data.fullName || data.full_name;
     this.role = data.role;
-    this.isActive = data.is_active || data.isActive;
+    // Handle both camelCase and snake_case from DB, ensuring 0 is not treated as undefined
+    this.isActive = data.isActive !== undefined ? !!data.isActive : (data.is_active !== undefined ? !!data.is_active : true);
+    this.passwordHash = data.passwordHash || data.password_hash;
     this.createdAt = data.createdAt || data.created_at;
     this.updatedAt = data.updatedAt || data.updated_at;
   }
@@ -44,7 +46,7 @@ class User {
       WHERE username = ?
     `;
     const [rows] = await db.query(query, [username]);
-    return rows.length > 0 ? rows[0] : null;
+    return rows.length > 0 ? new User(rows[0]) : null;
   }
 
   // Get user by email
@@ -55,7 +57,7 @@ class User {
       WHERE email = ?
     `;
     const [rows] = await db.query(query, [email]);
-    return rows.length > 0 ? rows[0] : null;
+    return rows.length > 0 ? new User(rows[0]) : null;
   }
 
   // Create new user
